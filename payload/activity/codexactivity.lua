@@ -3897,8 +3897,8 @@ HA_FAMILY.ipSend = (function()
     end
     local ok, code = http.request(request)
     code = tonumber(code) or 593
-    if code == 200 then
-      return true, 200, "OK"
+    if code >= 200 and code < 300 then
+      return true, code, "OK"
     end
     local device = type(params.device) == "table" and params.device or {}
     log.notice("codexactivity: network device call failed: device " .. tostring(device.id or "?") ..
