@@ -4000,6 +4000,38 @@ local SWITCH2_FAMILY = {
   power = {on = "Wake", off = nil}
 }
 
+-- Native Roku players on the LAN. The Harmony IP-device transport already
+-- substitutes device tokens in the URL, so this family sends ECP keypresses
+-- directly to the Roku over HTTP; no cloud, IR emitter, or sidecar daemon.
+local ROKU_COMMANDS = {
+  {name = "Home", value = "Home"},
+  {name = "DirectionUp", value = "Up"},
+  {name = "DirectionDown", value = "Down"},
+  {name = "DirectionLeft", value = "Left"},
+  {name = "DirectionRight", value = "Right"},
+  {name = "Select", value = "Select"},
+  {name = "Back", value = "Back"},
+  {name = "Play", value = "Play"},
+  {name = "Pause", value = "Play"},
+  {name = "PlayPause", value = "Play"},
+  {name = "Rev", value = "Rev"},
+  {name = "Fwd", value = "Fwd"},
+  {name = "InstantReplay", value = "InstantReplay"},
+  {name = "Info", value = "Info"},
+  {name = "Search", value = "Search"},
+  {name = "Enter", value = "Enter"},
+  {name = "Backspace", value = "Backspace"}
+}
+local ROKU_FAMILY = {
+  label = "Roku player", tag = "melodious-roku-", protocolName = "Melodious Roku ECP",
+  defaultManufacturer = "Roku", defaultModel = "Roku player",
+  deviceType = 1, typeName = "Television", icon = 1,
+  idPattern = "^roku[0-9a-f]+$", idHint = "a Roku id such as roku1a2b3c4d",
+  webhook = "http://{host}:8060/keypress/{c}",
+  protocolBody = "", protocolTimeout = "2",
+  commandNames = ROKU_COMMANDS, roku = true, retainReferenced = true
+}
+
 -- Native LG webOS TVs on the LAN (codex_webos). Mirrors the Android TV
 -- TransportType 64 local-HTTP pattern: the engine posts {"device":"{d}","command":"{c}"}
 -- to codex_webos on 127.0.0.1:8096. Pairing client-keys live ONLY in codex_webos's
@@ -4398,6 +4430,20 @@ local function haDeviceSpecFrom(raw, index, family)
       if not spec.pid then
         return nil, label .. ": pid must be 2 hex bytes in wire order (e.g. 66 20, 67 20, or 69 20)"
       end
+    end
+    if family.roku then
+      local host = type(raw.host) == "string" and string.match(raw.host, "^%s*(.-)%s*$") or ""
+      if #host < 1 or #host > 253 or not string.match(host, "^[%w%.%-]+$") or
+          string.sub(host, 1, 1) == "." or string.sub(host, -1) == "." or
+          string.find(host, "%.%.", 1, true) or string.find(host, "%.% -") then
+        return nil, label .. ": host must be an IPv4 address or DNS hostname"
+      end
+      spec.host = string.lower(host)
+      for i, command in ipairs(family.commandNames) do
+        spec.commands[i] = {name = command.name, value = command.value}
+      end
+      spec.power = {type = 2}
+      return spec
     end
     if family.webos then
       if raw.clientKey ~= nil or raw.client_key ~= nil or raw["client-key"] ~= nil then
@@ -4835,6 +4881,13 @@ local function haDeviceEntry(spec, old, deviceId, protocolId, nextId, now, famil
         {Key = "{s2mac}", Value = spec.switch2Mac},
         {Key = "{cmac}", Value = spec.controllerMac},
         {Key = "{pid}", Value = spec.pid}
+      }
+    }
+  elseif family.roku then
+    device.Tokens = {
+      Parameters = {
+        {Key = "{d}", Value = spec.key or spec.entity},
+        {Key = "{host}", Value = spec.host}
       }
     }
   elseif family.webos then
@@ -6361,6 +6414,8 @@ local function processRequest(raw)
     response = commitHaDevices(request, ANDROIDTV_FAMILY)
   elseif request.op == "CommitSwitch2Devices" then
     response = commitHaDevices(request, SWITCH2_FAMILY)
+  elseif request.op == "CommitRokuDevices" then
+    response = commitHaDevices(request, ROKU_FAMILY)
   elseif request.op == "CommitWebOsDevices" then
     response = commitHaDevices(request, WEBOS_FAMILY)
   elseif request.op == "CommitBtDevices" then
