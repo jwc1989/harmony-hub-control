@@ -4426,15 +4426,10 @@ local function haDeviceSpecFrom(raw, index, family)
       local host = type(raw.host) == "string" and string.match(raw.host, "^%s*(.-)%s*$") or ""
       if #host < 1 or #host > 253 or not string.match(host, "^[%w%.%-]+$") or
           string.sub(host, 1, 1) == "." or string.sub(host, -1) == "." or
-          string.find(host, "%.%.", 1, true) then
+          string.find(host, "..", 1, true) then
         return nil, label .. ": host must be an IPv4 address or DNS hostname"
       end
       spec.host = string.lower(host)
-      for i, command in ipairs(family.commandNames) do
-        spec.commands[i] = {name = command.name, value = command.value}
-      end
-      spec.power = {type = 2}
-      return spec
     end
     if family.webos then
       if raw.clientKey ~= nil or raw.client_key ~= nil or raw["client-key"] ~= nil then
