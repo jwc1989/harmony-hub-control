@@ -29,7 +29,7 @@ fetch('/api/roku/devices', {
   body: JSON.stringify({
     devices: [{
       entity: 'roku1a2b3c4d',
-      name: 'Roku Ultra',
+      name: 'Roku Ultra Network',
       host: '10.15.15.18'
     }]
   })
@@ -51,7 +51,7 @@ an existing IR device or silently change activity roles.
 ## Move an activity to the network Roku
 
 After the new device appears in Melodious, edit the **Watch Roku** activity and
-change its Roku device role to the new **Roku Ultra** network device. Keep the
+change its Roku device role to the new **Roku Ultra Network** device. Keep the
 old IR device until the network device has been tested. Save the activity and
 sync the remote.
 
