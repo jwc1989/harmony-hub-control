@@ -4020,7 +4020,8 @@ local ROKU_FAMILY = {
   idPattern = "^roku[0-9a-f]+$", idHint = "a Roku id such as roku1a2b3c4d",
   webhook = "http://{host}:8060/keypress/{c}",
   protocolBody = "", protocolTimeout = "2",
-  commandNames = ROKU_COMMANDS, commandValues = ROKU_COMMAND_VALUES, roku = true, retainReferenced = true
+  commandNames = ROKU_COMMANDS, commandValues = ROKU_COMMAND_VALUES,
+  inputs = {}, roku = true, retainReferenced = true
 }
 
 -- Native LG webOS TVs on the LAN (codex_webos). Mirrors the Android TV
