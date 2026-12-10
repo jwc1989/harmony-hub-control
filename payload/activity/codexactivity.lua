@@ -4004,23 +4004,14 @@ local SWITCH2_FAMILY = {
 -- substitutes device tokens in the URL, so this family sends ECP keypresses
 -- directly to the Roku over HTTP; no cloud, IR emitter, or sidecar daemon.
 local ROKU_COMMANDS = {
-  {name = "Home", value = "Home"},
-  {name = "DirectionUp", value = "Up"},
-  {name = "DirectionDown", value = "Down"},
-  {name = "DirectionLeft", value = "Left"},
-  {name = "DirectionRight", value = "Right"},
-  {name = "Select", value = "Select"},
-  {name = "Back", value = "Back"},
-  {name = "Play", value = "Play"},
-  {name = "Pause", value = "Play"},
-  {name = "PlayPause", value = "Play"},
-  {name = "Rev", value = "Rev"},
-  {name = "Fwd", value = "Fwd"},
-  {name = "InstantReplay", value = "InstantReplay"},
-  {name = "Info", value = "Info"},
-  {name = "Search", value = "Search"},
-  {name = "Enter", value = "Enter"},
-  {name = "Backspace", value = "Backspace"}
+  "Home", "DirectionUp", "DirectionDown", "DirectionLeft", "DirectionRight",
+  "Select", "Back", "Play", "Pause", "PlayPause", "Rev", "Fwd",
+  "InstantReplay", "Info", "Search", "Enter", "Backspace"
+}
+local ROKU_COMMAND_VALUES = {
+  DirectionUp = "Up", DirectionDown = "Down",
+  DirectionLeft = "Left", DirectionRight = "Right",
+  Play = "Play", Pause = "Play", PlayPause = "Play"
 }
 local ROKU_FAMILY = {
   label = "Roku player", tag = "melodious-roku-", protocolName = "Melodious Roku ECP",
@@ -4029,7 +4020,7 @@ local ROKU_FAMILY = {
   idPattern = "^roku[0-9a-f]+$", idHint = "a Roku id such as roku1a2b3c4d",
   webhook = "http://{host}:8060/keypress/{c}",
   protocolBody = "", protocolTimeout = "2",
-  commandNames = ROKU_COMMANDS, roku = true, retainReferenced = true
+  commandNames = ROKU_COMMANDS, commandValues = ROKU_COMMAND_VALUES, roku = true, retainReferenced = true
 }
 
 -- Native LG webOS TVs on the LAN (codex_webos). Mirrors the Android TV
@@ -4435,7 +4426,7 @@ local function haDeviceSpecFrom(raw, index, family)
       local host = type(raw.host) == "string" and string.match(raw.host, "^%s*(.-)%s*$") or ""
       if #host < 1 or #host > 253 or not string.match(host, "^[%w%.%-]+$") or
           string.sub(host, 1, 1) == "." or string.sub(host, -1) == "." or
-          string.find(host, "%.%.", 1, true) or string.find(host, "%.% -") then
+          string.find(host, "%.%.", 1, true) then
         return nil, label .. ": host must be an IPv4 address or DNS hostname"
       end
       spec.host = string.lower(host)
@@ -4493,11 +4484,18 @@ local function haDeviceSpecFrom(raw, index, family)
       end
       return spec
     end
-    -- A fixed command set: each command's value is its own name.
+    -- A fixed command set; some transports map Harmony names to wire keys.
     for i, name in ipairs(family.commandNames) do
-      spec.commands[i] = {name = name, value = name}
+      spec.commands[i] = {
+        name = name,
+        value = family.commandValues and family.commandValues[name] or name
+      }
     end
-    spec.power = {type = 1, on = family.power.on, off = family.power.off}
+    if family.roku then
+      spec.power = {type = 2}
+    else
+      spec.power = {type = 1, on = family.power.on, off = family.power.off}
+    end
     if family.slotInputs then
       local inputs, inputsError = androidTvInputsFrom(raw.inputs, label)
       if inputsError then
